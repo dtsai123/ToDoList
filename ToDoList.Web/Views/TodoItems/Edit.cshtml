@@ -1,0 +1,77 @@
+@using ToDoList.Application.ViewModels
+@using ToDoList.Domain.Enums
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model UpdateTodoItemVm
+@{
+    ViewData["Title"] = "Edit Todo Item";
+    var id = ViewData["Id"];
+    var categories = ViewBag.Categories as SelectList;
+    var priorities = ViewBag.Priorities as Priority[] ?? Enum.GetValues<Priority>();
+    var recurrences = ViewBag.Recurrences as RecurrencePattern[] ?? Enum.GetValues<RecurrencePattern>();
+}
+
+<h1>Edit Todo Item</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Edit" asp-route-id="@id" method="post">
+            <div asp-validation-summary="All" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label class="form-label">Title</label>
+                <input type="text" name="Title" value="@Model.Title" class="form-control" required />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Description</label>
+                <textarea name="Description" class="form-control" rows="3">@Model.Description</textarea>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Category</label>
+                <select name="CategoryId" class="form-select">
+                    <option value="">-- None --</option>
+                    @if (categories is not null)
+                    {
+                        @foreach (var item in categories)
+                        {
+                            <!option value="@item.Value" selected="@(item.Value == Model.CategoryId?.ToString())">@item.Text</!option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Priority</label>
+                <select name="Priority" class="form-select">
+                    @foreach (var p in priorities)
+                    {
+                        <!option value="@p" selected="@(p == Model.Priority)">@p</!option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Due Date</label>
+                <input type="date" name="DueDate" value="@Model.DueDate?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Recurrence</label>
+                <select name="Recurrence" class="form-select">
+                    @foreach (var r in recurrences)
+                    {
+                        <!option value="@r" selected="@(r == Model.Recurrence)">@r</!option>
+                    }
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

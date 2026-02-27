@@ -1,0 +1,94 @@
+@using ToDoList.Application.DTOs
+@model IReadOnlyList<TodoItemDto>
+@{
+    ViewData["Title"] = "Todo Items";
+    var listId = ViewBag.ListId as Guid?;
+    var listName = ViewBag.ListName as string;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        @if (listId.HasValue)
+        {
+            <li class="breadcrumb-item"><a asp-controller="TodoLists" asp-action="Index">Todo Lists</a></li>
+            <li class="breadcrumb-item"><a asp-controller="TodoLists" asp-action="Details" asp-route-id="@listId">@listName</a></li>
+            <li class="breadcrumb-item active">Items</li>
+        }
+        else
+        {
+            <li class="breadcrumb-item active">All Todo Items</li>
+        }
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>@(listId.HasValue ? $"Items in {listName}" : "All Todo Items")</h1>
+    <a asp-action="Create" asp-route-listId="@listId" class="btn btn-primary">Create New Item</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">No items found.</div>
+}
+else
+{
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Status</th>
+                <th>Priority</th>
+                <th>Due Date</th>
+                <th>Recurrence</th>
+                <th>Tags</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                var rowClass = item.IsOverdue ? "table-danger" : "";
+                <tr class="@rowClass">
+                    <td><a asp-action="Details" asp-route-id="@item.Id">@item.Title</a></td>
+                    <td>
+                        @{
+                            var statusBadge = item.Status switch
+                            {
+                                "Completed" => "bg-success",
+                                "InProgress" => "bg-primary",
+                                "Cancelled" => "bg-dark",
+                                _ => "bg-secondary"
+                            };
+                        }
+                        <span class="badge @statusBadge">@item.Status</span>
+                    </td>
+                    <td>
+                        @{
+                            var priorityBadge = item.Priority switch
+                            {
+                                "Critical" => "bg-danger",
+                                "High" => "bg-warning text-dark",
+                                "Medium" => "bg-info text-dark",
+                                "Low" => "bg-light text-dark",
+                                _ => "bg-secondary"
+                            };
+                        }
+                        <span class="badge @priorityBadge">@item.Priority</span>
+                    </td>
+                    <td>@(item.DueDate?.ToString("yyyy-MM-dd") ?? "—")</td>
+                    <td>@(item.Recurrence == "None" ? "—" : item.Recurrence)</td>
+                    <td>
+                        @foreach (var tag in item.Tags)
+                        {
+                            <span class="badge bg-info text-dark me-1">@tag.Name</span>
+                        }
+                    </td>
+                    <td>
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

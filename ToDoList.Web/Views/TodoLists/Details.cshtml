@@ -1,0 +1,122 @@
+@using ToDoList.Application.DTOs
+@using ToDoList.Domain.Enums
+@model TodoListDto
+@{
+    ViewData["Title"] = Model.Name;
+    var categories = ViewBag.Categories as IReadOnlyList<CategoryDto> ?? [];
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Todo Lists</a></li>
+        <li class="breadcrumb-item active">@Model.Name</li>
+    </ol>
+</nav>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1>@Model.Name</h1>
+        @if (!string.IsNullOrWhiteSpace(Model.Description))
+        {
+            <p class="text-muted">@Model.Description</p>
+        }
+        <small class="text-muted">Created @Model.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</small>
+    </div>
+    <div>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Edit List</a>
+    </div>
+</div>
+
+<hr />
+
+<h4>Add Item</h4>
+<form asp-action="AddItem" method="post" class="row g-2 mb-4">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="listId" value="@Model.Id" />
+    <div class="col-md-6">
+        <input type="text" name="title" class="form-control" placeholder="Item title" required />
+    </div>
+    <div class="col-md-3">
+        <select name="priority" class="form-select">
+            @foreach (var p in Enum.GetValues<Priority>())
+            {
+                <!option value="@p">@p</!option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <button type="submit" class="btn btn-success w-100">Add Item</button>
+    </div>
+</form>
+
+<h4>Items <span class="badge bg-secondary">@Model.Items.Count</span></h4>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="alert alert-info">No items in this list yet.</div>
+}
+else
+{
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Status</th>
+                <th>Priority</th>
+                <th>Due Date</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.Items)
+            {
+                var rowClass = item.IsOverdue ? "table-danger" : "";
+                <tr class="@rowClass">
+                    <td>
+                        <a asp-controller="TodoItems" asp-action="Details" asp-route-id="@item.Id">@item.Title</a>
+                    </td>
+                    <td>
+                        @{
+                            var statusBadge = item.Status switch
+                            {
+                                "Completed" => "bg-success",
+                                "InProgress" => "bg-primary",
+                                "Cancelled" => "bg-dark",
+                                _ => "bg-secondary"
+                            };
+                        }
+                        <span class="badge @statusBadge">@item.Status</span>
+                    </td>
+                    <td>
+                        @{
+                            var priorityBadge = item.Priority switch
+                            {
+                                "Critical" => "bg-danger",
+                                "High" => "bg-warning text-dark",
+                                "Medium" => "bg-info text-dark",
+                                "Low" => "bg-light text-dark",
+                                _ => "bg-secondary"
+                            };
+                        }
+                        <span class="badge @priorityBadge">@item.Priority</span>
+                    </td>
+                    <td>@(item.DueDate?.ToString("yyyy-MM-dd") ?? "—")</td>
+                    <td>
+                        <form asp-action="RemoveItem" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="listId" value="@Model.Id" />
+                            <input type="hidden" name="itemId" value="@item.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                    onclick="return confirm('Remove this item?')">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

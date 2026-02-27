@@ -1,0 +1,53 @@
+@using ToDoList.Web.Helpers
+@model IEnumerable<object>
+@{
+    var entityName = ViewData["EntityName"]?.ToString() ?? "Item";
+    var entityNamePlural = ViewData["EntityNamePlural"]?.ToString() ?? "Items";
+    ViewData["Title"] = entityNamePlural;
+    var items = Model.ToList();
+    var type = items.FirstOrDefault()?.GetType();
+    var columns = type is not null ? CrudViewHelper.GetColumnProperties(type) : [];
+}
+
+<h1>@entityNamePlural</h1>
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">Create New @entityName</a>
+</p>
+
+@if (type is null || items.Count == 0)
+{
+    <div class="alert alert-info">No @entityNamePlural.ToLower() found.</div>
+}
+else
+{
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                @foreach (var col in columns)
+                {
+                    <th>@CrudViewHelper.ToDisplayName(col.Name)</th>
+                }
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in items)
+            {
+                var idProp = type.GetProperty("Id");
+                var id = idProp?.GetValue(item);
+                <tr>
+                    @foreach (var col in columns)
+                    {
+                        <td>@CrudViewHelper.FormatValue(col.GetValue(item))</td>
+                    }
+                    <td>
+                        <a asp-action="Edit" asp-route-id="@id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        <a asp-action="Details" asp-route-id="@id" class="btn btn-sm btn-outline-info">Details</a>
+                        <a asp-action="Delete" asp-route-id="@id" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

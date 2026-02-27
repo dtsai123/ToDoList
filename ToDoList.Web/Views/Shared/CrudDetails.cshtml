@@ -1,0 +1,29 @@
+@using ToDoList.Web.Helpers
+@model object
+@{
+    var entityName = ViewData["EntityName"]?.ToString() ?? "Item";
+    ViewData["Title"] = $"{entityName} Details";
+    var type = Model.GetType();
+    var columns = CrudViewHelper.GetColumnProperties(type);
+    var idProp = type.GetProperty("Id");
+    var id = idProp?.GetValue(Model);
+}
+
+<h1>@entityName Details</h1>
+
+<div class="card">
+    <div class="card-body">
+        <dl class="row">
+            @foreach (var col in columns)
+            {
+                <dt class="col-sm-3">@CrudViewHelper.ToDisplayName(col.Name)</dt>
+                <dd class="col-sm-9">@CrudViewHelper.FormatValue(col.GetValue(Model))</dd>
+            }
+        </dl>
+    </div>
+</div>
+
+<div class="mt-3">
+    <a asp-action="Edit" asp-route-id="@id" class="btn btn-primary">Edit</a>
+    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+</div>

@@ -1,0 +1,198 @@
+@using ToDoList.Application.DTOs
+@model TodoItemDto
+@{
+    ViewData["Title"] = Model.Title;
+    var todoListName = ViewBag.TodoListName as string ?? "Unknown";
+    var unassignedTags = ViewBag.UnassignedTags as IEnumerable<TagDto> ?? [];
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="TodoLists" asp-action="Index">Todo Lists</a></li>
+        <li class="breadcrumb-item"><a asp-controller="TodoLists" asp-action="Details" asp-route-id="@Model.TodoListId">@todoListName</a></li>
+        <li class="breadcrumb-item active">@Model.Title</li>
+    </ol>
+</nav>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>@Model.Title</h1>
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Edit</a>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Status</dt>
+            <dd class="col-sm-9">
+                @{
+                    var statusBadge = Model.Status switch
+                    {
+                        "Completed" => "bg-success",
+                        "InProgress" => "bg-primary",
+                        "Cancelled" => "bg-dark",
+                        _ => "bg-secondary"
+                    };
+                }
+                <span class="badge @statusBadge">@Model.Status</span>
+            </dd>
+
+            <dt class="col-sm-3">Priority</dt>
+            <dd class="col-sm-9">
+                @{
+                    var priorityBadge = Model.Priority switch
+                    {
+                        "Critical" => "bg-danger",
+                        "High" => "bg-warning text-dark",
+                        "Medium" => "bg-info text-dark",
+                        "Low" => "bg-light text-dark",
+                        _ => "bg-secondary"
+                    };
+                }
+                <span class="badge @priorityBadge">@Model.Priority</span>
+            </dd>
+
+            <dt class="col-sm-3">Due Date</dt>
+            <dd class="col-sm-9">
+                @if (Model.DueDate.HasValue)
+                {
+                    <span class="@(Model.IsOverdue ? "text-danger fw-bold" : "")">
+                        @Model.DueDate.Value.ToString("yyyy-MM-dd")
+                        @if (Model.IsOverdue) { <span class="badge bg-danger ms-1">Overdue</span> }
+                    </span>
+                }
+                else
+                {
+                    <span>—</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Recurrence</dt>
+            <dd class="col-sm-9">@(Model.Recurrence == "None" ? "—" : Model.Recurrence)</dd>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <dt class="col-sm-3">Description</dt>
+                <dd class="col-sm-9">@Model.Description</dd>
+            }
+
+            <dt class="col-sm-3">Created</dt>
+            <dd class="col-sm-9">@Model.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</dd>
+
+            @if (Model.CompletedAtUtc.HasValue)
+            {
+                <dt class="col-sm-3">Completed</dt>
+                <dd class="col-sm-9">@Model.CompletedAtUtc.Value.ToString("yyyy-MM-dd HH:mm")</dd>
+            }
+        </dl>
+    </div>
+</div>
+
+<!-- Lifecycle Actions -->
+<div class="mb-4">
+    <h5>Actions</h5>
+    <div class="d-flex gap-2">
+        @if (Model.Status == "NotStarted")
+        {
+            <form asp-action="Start" asp-route-id="@Model.Id" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-primary">Start</button>
+            </form>
+        }
+        @if (Model.Status is "NotStarted" or "InProgress")
+        {
+            <form asp-action="Complete" asp-route-id="@Model.Id" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-success">Complete</button>
+            </form>
+            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-dark">Cancel</button>
+            </form>
+        }
+        @if (Model.Status is "Completed" or "Cancelled")
+        {
+            <form asp-action="Reopen" asp-route-id="@Model.Id" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-warning">Reopen</button>
+            </form>
+        }
+    </div>
+</div>
+
+<!-- Tags Section -->
+<div class="mb-4">
+    <h5>Tags</h5>
+    <div class="d-flex flex-wrap gap-2 mb-2">
+        @foreach (var tag in Model.Tags)
+        {
+            <span class="badge bg-info text-dark d-flex align-items-center gap-1">
+                @tag.Name
+                <form asp-action="RemoveTag" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="itemId" value="@Model.Id" />
+                    <input type="hidden" name="tagId" value="@tag.Id" />
+                    <button type="submit" class="btn-close btn-close-white btn-sm" aria-label="Remove"></button>
+                </form>
+            </span>
+        }
+        @if (!Model.Tags.Any())
+        {
+            <span class="text-muted">No tags assigned.</span>
+        }
+    </div>
+    @if (unassignedTags.Any())
+    {
+        <form asp-action="AddTag" method="post" class="d-flex gap-2" style="max-width: 400px;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="itemId" value="@Model.Id" />
+            <select name="tagId" class="form-select form-select-sm">
+                @foreach (var tag in unassignedTags)
+                {
+                    <!option value="@tag.Id">@tag.Name</!option>
+                }
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-info">Add Tag</button>
+        </form>
+    }
+</div>
+
+<!-- Checklist Section -->
+<div class="mb-4">
+    <h5>Checklist</h5>
+    @if (Model.ChecklistEntries.Any())
+    {
+        <ol class="list-group list-group-numbered mb-2">
+            @foreach (var entry in Model.ChecklistEntries.OrderBy(e => e.SortOrder))
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span class="@(entry.IsCompleted ? "text-decoration-line-through text-muted" : "")">
+                        @entry.Title
+                    </span>
+                    <form asp-action="RemoveChecklistEntry" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="itemId" value="@Model.Id" />
+                        <input type="hidden" name="entryId" value="@entry.Id" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                    </form>
+                </li>
+            }
+        </ol>
+    }
+    else
+    {
+        <p class="text-muted">No checklist entries.</p>
+    }
+    <form asp-action="AddChecklistEntry" method="post" class="d-flex gap-2" style="max-width: 400px;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="itemId" value="@Model.Id" />
+        <input type="text" name="title" class="form-control form-control-sm" placeholder="New entry" required />
+        <button type="submit" class="btn btn-sm btn-outline-success">Add</button>
+    </form>
+</div>
+
+<a asp-controller="TodoLists" asp-action="Details" asp-route-id="@Model.TodoListId" class="btn btn-secondary">Back to List</a>

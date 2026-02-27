@@ -1,0 +1,70 @@
+@using ToDoList.Web.Helpers
+@model object
+@{
+    var entityName = ViewData["EntityName"]?.ToString() ?? "Item";
+    ViewData["Title"] = $"Create {entityName}";
+    var type = Model.GetType();
+    var properties = type.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+}
+
+<h1>Create @entityName</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="All" class="text-danger"></div>
+            @foreach (var prop in properties)
+            {
+                if (CrudViewHelper.ShouldHide(prop) || CrudViewHelper.IsCollection(prop))
+                {
+                    continue;
+                }
+
+                var unwrapped = CrudViewHelper.UnwrapType(prop.PropertyType);
+                var inputType = CrudViewHelper.GetInputType(prop.PropertyType);
+                var value = prop.GetValue(Model);
+
+                if (unwrapped == typeof(Guid))
+                {
+                    <input type="hidden" name="@prop.Name" value="@value" />
+                    continue;
+                }
+
+                if (unwrapped.IsEnum)
+                {
+                    <div class="mb-3">
+                        <label class="form-label">@CrudViewHelper.ToDisplayName(prop.Name)</label>
+                        <select name="@prop.Name" class="form-select">
+                            @foreach (var enumVal in Enum.GetNames(unwrapped))
+                            {
+                                <!option value="@enumVal" selected="@(value?.ToString() == enumVal)">@enumVal</!option>
+                            }
+                        </select>
+                    </div>
+                    continue;
+                }
+
+                if (unwrapped == typeof(bool))
+                {
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" name="@prop.Name" value="true" class="form-check-input"
+                               checked="@(value is true)" />
+                        <label class="form-check-label">@CrudViewHelper.ToDisplayName(prop.Name)</label>
+                    </div>
+                    continue;
+                }
+
+                <div class="mb-3">
+                    <label class="form-label">@CrudViewHelper.ToDisplayName(prop.Name)</label>
+                    <input type="@inputType" name="@prop.Name" value="@value" class="form-control" />
+                </div>
+            }
+            <button type="submit" class="btn btn-primary">Create</button>
+            <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
